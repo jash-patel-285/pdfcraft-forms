@@ -1,0 +1,58 @@
+# Builds PdfCraft Forms for Mac (Apple silicon and Intel) on GitHub's Mac machines and publishes
+# the two .dmg files as a release of this repository. Runs on every push to main, or by hand
+# (Actions > Build Mac app > Run workflow).
+name: Build Mac app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-mac
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [aarch64, x86_64]
+    runs-on: macos-15
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.arch }}
+      - name: Build the app and the disk image
+        run: bash build-mac.sh ${{ matrix.arch }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dmg-${{ matrix.arch }}
+          path: PdfCraft-Forms-*.dmg
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dmg-*
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: PdfCraft Forms (build ${{ github.run_number }})
+          body: |
+            PdfCraft with the field format bar. Download the .dmg for your Mac:
+            - PdfCraft-Forms-AppleSilicon.dmg for M1/M2/M3/M4 Macs
+            - PdfCraft-Forms-Intel.dmg for Intel Macs
+          files: PdfCraft-Forms-*.dmg
