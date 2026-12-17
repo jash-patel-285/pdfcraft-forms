@@ -310,7 +310,7 @@ pub(crate) fn show(
                 .enabled(enabled)
                 .show(ui)
                 .edit;
-            if let Some(Some(v)) = typed.as_ref().and_then(|e| e.events.committed()).copied()
+            if let Some(Some(v)) = typed.events.committed().copied()
                 && v.is_finite()
                 && (v - shown_size).abs() > f64::EPSILON
             {
