@@ -1,0 +1,32 @@
+# Publishes the .dmg files a "Build Mac app" run made as a release (used when that run could not).
+name: Publish Mac build
+
+on:
+  push:
+    branches: [publish]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dmg-*
+          merge-multiple: true
+          run-id: 50165104103
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - run: ls -la
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-2
+          target_commitish: 4f22489a71316dd547b87f952cceba3c4041d9ab
+          name: PdfCraft Forms (build 2)
+          body: |
+            PdfCraft with the field format bar.
+            - PdfCraft-Forms-AppleSilicon.dmg for M1/M2/M3/M4 Macs
+            - PdfCraft-Forms-Intel.dmg for Intel Macs (when present)
+          files: PdfCraft-Forms-*.dmg
